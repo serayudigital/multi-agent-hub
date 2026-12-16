@@ -28,8 +28,8 @@
 <main>
   <div class="card" id="login">
     <h2>Masuk</h2>
-    <p><small>Masukkan token admin dashboard (tersimpan di file lokal Sera, tidak ditampilkan di chat).</small></p>
-    <input id="token" type="password" placeholder="Token admin" autocomplete="off">
+    <p><small>Masukkan kata sandi dashboard pilihan Pak CEO.</small></p>
+    <input id="token" type="password" placeholder="Kata sandi" autocomplete="off">
     <button onclick="masuk()">Masuk</button>
     <p id="err"></p>
   </div>
@@ -50,7 +50,7 @@ async function muat(){
   const token = sessionStorage.getItem('hubToken') || '';
   const r = await fetch('/api/dashboard', {headers:{Authorization:'Bearer '+token}});
   const d = await r.json().catch(()=>({}));
-  if(!r.ok){ document.getElementById('err').textContent = d.error || 'Token salah.'; return; }
+  if(!r.ok){ document.getElementById('err').textContent = d.error || 'Kata sandi salah.'; return; }
   document.getElementById('login').hidden = true;
   document.getElementById('isi').hidden = false;
   document.getElementById('agents').innerHTML = d.agents.map(a =>
@@ -67,7 +67,19 @@ async function muat(){
     `<li><b>${esc(m.fromId)}</b> <small>(${esc(m.kind)}, ${esc(m.createdAt)})</small><br>${esc(m.body)}</li>`).join('') || '<li><small>Belum ada pesan.</small></li>';
   document.getElementById('waktu').textContent = 'Waktu server: ' + d.serverTime;
 }
-if(sessionStorage.getItem('hubToken')) muat();
+async function pasangSandi(code){
+  const pw = prompt('Buat kata sandi dashboard (minimal 8 karakter):');
+  if(!pw) return;
+  const r = await fetch('/api/admin/set-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,password:pw})});
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok){ document.getElementById('err').textContent = d.error || 'Gagal memasang kata sandi.'; return; }
+  sessionStorage.setItem('hubToken', pw);
+  history.replaceState(null,'',location.pathname);
+  await muat();
+}
+const setupCode = new URLSearchParams(location.search).get('setup');
+if(setupCode) pasangSandi(setupCode);
+else if(sessionStorage.getItem('hubToken')) muat();
 </script>
 </body>
 </html>

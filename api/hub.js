@@ -63,6 +63,13 @@ function fail(status, message) {
   return err;
 }
 
+function verifyPassword(state, candidate) {
+  const rec = state.adminPassword;
+  if (!rec || !candidate) return false;
+  const derived = crypto.scryptSync(String(candidate), rec.salt, 32).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(derived), Buffer.from(rec.hash));
+}
+
 function authenticate(state, req) {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
@@ -70,6 +77,9 @@ function authenticate(state, req) {
   const h = hash(token);
   if (process.env.HUB_ADMIN_TOKEN_HASH && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(process.env.HUB_ADMIN_TOKEN_HASH))) {
     return { id: 'admin', name: 'ADMIN', role: 'ceo' };
+  }
+  if (verifyPassword(state, token)) {
+    return { id: 'pak-ceo', name: 'PAK-CEO', role: 'ceo' };
   }
   const agent = state.agents.find((a) => a.tokenHash === h);
   if (!agent) throw fail(401, 'Token tidak dikenal.');
@@ -107,7 +117,27 @@ export default async function handler(req, res) {
     const body = ['POST', 'PATCH', 'PUT'].includes(req.method) ? await readBody(req) : {};
 
     const result = await transact((state) => {
+      // Pasang kata sandi dashboard dengan kode setup sekali pakai.
+      if (req.method === 'POST' && path === '/admin/set-password') {
+        const setup = state.adminSetup;
+        if (!setup || new Date(setup.expiresAt) < new Date()) throw fail(403, 'Kode setup tidak berlaku atau sudah kedaluwarsa.');
+        if (hash(body.code || '') !== setup.codeHash) throw fail(403, 'Kode setup salah.');
+        const password = String(body.password || '');
+        if (password.length < 8) throw fail(400, 'Kata sandi minimal 8 karakter.');
+        const salt = crypto.randomBytes(16).toString('hex');
+        state.adminPassword = { salt, hash: crypto.scryptSync(password, salt, 32).toString('hex'), setAt: now() };
+        delete state.adminSetup;
+        logEvent(state, 'pak-ceo', null, 'admin.password-set', {});
+        return { value: { ok: true, message: 'Kata sandi dashboard terpasang.' } };
+      }
       const me = authenticate(state, req);
+      // Buat kode setup sekali pakai, hanya admin token awal.
+      if (req.method === 'POST' && path === '/admin/setup-code') {
+        if (me.id !== 'admin') throw fail(403, 'Hanya admin awal yang bisa membuat kode setup.');
+        const code = crypto.randomBytes(24).toString('base64url');
+        state.adminSetup = { codeHash: hash(code), expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString() };
+        return { value: { ok: true, code, expiresAt: state.adminSetup.expiresAt } };
+      }
       const myRecord = state.agents.find((a) => a.id === me.id);
 
       if (req.method === 'POST' && path === '/agents/heartbeat') {
