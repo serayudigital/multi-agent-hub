@@ -78,7 +78,8 @@
   .pesan .dari{font-weight:700}
   .pesan .waktu{color:var(--muted);font-size:12.5px}
   .pesan .isi{margin-top:4px;white-space:pre-wrap;word-break:break-word}
-  .kosong{color:var(--muted);text-align:center;padding:20px 8px}
+  .kosong{color:var(--muted);text-align:center;padding:32px 16px;border:1px dashed var(--border);border-radius:16px;background:var(--surface)}
+  .kosong b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
   .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
   .toolbar .info{flex:1;color:var(--muted);font-size:13px;min-width:160px}
   .spinner{width:34px;height:34px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;margin:28px auto;animation:putar .8s linear infinite}
@@ -339,7 +340,7 @@ function render(d){
         <div class="meta">${esc(PERAN[a.role] || a.role)} · terakhir terlihat ${waktuRelatif(a.lastSeen)}</div>
         ${a.note ? `<div class="catatan">${esc(a.note)}</div>` : ''}
       </div>`).join('')
-    : '<div class="kosong">Belum ada agen terdaftar.</div>';
+    : '<div class="kosong"><b>Belum ada agen</b>Agen yang terhubung akan muncul di sini.</div>';
 
   renderTugas();
   document.getElementById('messages').innerHTML = (d.messages || []).length
@@ -349,7 +350,7 @@ function render(d){
         <span class="waktu">${waktuRelatif(m.createdAt)}</span></div>
         <div class="isi">${esc(m.body)}</div>
       </div>`).join('')
-    : '<div class="kosong">Belum ada pesan dari agen.</div>';
+    : '<div class="kosong"><b>Belum ada pesan</b>Laporan dan pertanyaan agen akan muncul di sini.</div>';
 }
 
 function cocokFilter(t){
@@ -384,7 +385,7 @@ function renderTugas(){
     }).join('') + '</div>';
   }).join('');
   document.getElementById('tasks').innerHTML = perProyek ||
-    '<div class="kosong">Belum ada tugas di filter ini. Antrean bersih.</div>';
+    '<div class="kosong"><b>Antrean bersih</b>Belum ada tugas di filter ini. Tugas nyata pertama akan muncul di sini.</div>';
 }
 
 function mulaiRefresh(){
