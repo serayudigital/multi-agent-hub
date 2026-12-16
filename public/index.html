@@ -61,8 +61,9 @@
   .b-bad{background:var(--bad-bg);color:var(--bad)} .b-info{background:var(--info-bg);color:var(--info)}
   .b-idle{background:var(--idle-bg);color:var(--idle)}
   /* Filter + tugas */
-  .filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-  .filter button{border-radius:99px;padding:8px 16px}
+  .filter{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 14px;padding:2px 16px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  .filter::-webkit-scrollbar{display:none}
+  .filter button{border-radius:99px;padding:8px 16px;flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}
   .filter button.aktif{background:var(--accent);color:var(--accent-text);border-color:transparent;font-weight:600}
   .proyek{margin-bottom:18px}.proyek:last-child{margin-bottom:0}
   .proyek h3{font-size:15px;margin:0 0 8px}
@@ -360,7 +361,7 @@ function cocokFilter(t){
 }
 function setFilter(f){
   filterAktif = f;
-  document.querySelectorAll('#filter button').forEach(b => b.classList.toggle('aktif', b.dataset.f === f));
+  document.querySelectorAll('#filter button').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('aktif', on); if(on) b.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'}); });
   renderTugas();
 }
 function renderTugas(){
