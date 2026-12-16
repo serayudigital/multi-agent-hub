@@ -147,6 +147,7 @@ export default async function handler(req, res) {
         const removedTasks = before - state.tasks.length;
         const beforeMsg = state.messages.length;
         state.messages = state.messages.filter((m) => !/^\[(CONTOH|UJI)\]/.test(String(m.body || '')) && !String(m.body || '').startsWith('Hub multi-agen aktif.'));
+        state.projects = state.projects.filter((pr) => pr.id !== 'make-fun' && pr.name !== 'Make.fun');
         logEvent(state, 'admin', null, 'admin.cleanup-examples', { removedTasks });
         return { value: { ok: true, removedTasks, removedMessages: beforeMsg - state.messages.length } };
       }
