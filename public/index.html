@@ -5,81 +5,421 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hub Multi-Agen — Serayu Digital</title>
 <style>
-  body{font-family:system-ui,sans-serif;margin:0;background:#0f1115;color:#e8eaed}
-  header{padding:16px 20px;background:#171a21;border-bottom:1px solid #2a2f3a}
-  h1{font-size:20px;margin:0} .sub{color:#9aa3b2;font-size:13px;margin-top:4px}
-  main{padding:16px 20px;max-width:1100px;margin:auto}
-  .card{background:#171a21;border:1px solid #2a2f3a;border-radius:12px;padding:14px 16px;margin-bottom:14px}
-  h2{font-size:15px;margin:0 0 10px}
-  .row{display:flex;gap:10px;flex-wrap:wrap}
-  .agent{border:1px solid #2a2f3a;border-radius:10px;padding:10px 12px;min-width:180px}
-  .badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#2a2f3a}
-  .working{background:#14532d}.partial,.blocked,.limit{background:#713f12}.idle{background:#1e3a5f}.offline{background:#3f3f46}
-  .done{color:#4ade80}.todo{color:#facc15}.claimed{color:#60a5fa}
-  li{margin:6px 0} small{color:#9aa3b2}
-  input,button{font-size:15px;padding:10px;border-radius:8px;border:1px solid #2a2f3a}
-  input{background:#0f1115;color:#e8eaed;width:min(420px,80%)}
-  button{background:#2563eb;color:#fff;border:0;cursor:pointer}
-  #err{color:#f87171}
+  :root{
+    --bg:#f4f6fb; --surface:#ffffff; --surface2:#eef1f8; --border:#d9dfea;
+    --text:#17203a; --muted:#5a657f; --accent:#2563eb; --accent-text:#ffffff;
+    --ok:#15803d; --ok-bg:#dcfce7; --warn:#b45309; --warn-bg:#fef3c7;
+    --bad:#b91c1c; --bad-bg:#fee2e2; --info:#1d4ed8; --info-bg:#dbeafe;
+    --idle:#475569; --idle-bg:#e2e8f0; --shadow:0 1px 3px rgba(23,32,58,.08);
+  }
+  [data-theme="dark"]{
+    --bg:#0e1526; --surface:#16203a; --surface2:#1c2a4a; --border:#2a3a5f;
+    --text:#eef2fb; --muted:#a7b4cf; --accent:#3b82f6; --accent-text:#ffffff;
+    --ok:#4ade80; --ok-bg:#14532d; --warn:#fbbf24; --warn-bg:#713f12;
+    --bad:#f87171; --bad-bg:#7f1d1d; --info:#93c5fd; --info-bg:#1e3a8a;
+    --idle:#cbd5e1; --idle-bg:#334155; --shadow:none;
+  }
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:var(--bg);color:var(--text);line-height:1.5}
+  header{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;gap:12px}
+  header .judul{flex:1;min-width:0}
+  h1{font-size:19px;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13px}
+  main{padding:16px 16px 104px;max-width:640px;margin:auto}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+  h2{font-size:16px;margin:0 0 12px}
+  button{font:inherit;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer}
+  button:active{transform:scale(.98)}
+  button.utama{background:var(--accent);color:var(--accent-text);border-color:transparent;font-weight:600;width:100%}
+  button.ikon{min-width:44px;padding:10px 12px}
+  input{font:inherit;width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .err{color:var(--bad);background:var(--bad-bg);border-radius:10px;padding:10px 12px;margin:12px 0 0;display:none}
+  .err.tampil{display:block}
+  /* Login */
+  .login-wrap{max-width:420px;margin:8vh auto 0}
+  .login-wrap h2{font-size:22px;margin-bottom:4px}
+  .login-wrap p{color:var(--muted);margin:0 0 16px}
+  .login-wrap label{display:block;font-weight:600;margin-bottom:6px}
+  .login-wrap .utama{margin-top:14px;min-height:52px;font-size:16px}
+  /* KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+  .kpi .angka{font-size:32px;font-weight:700;line-height:1.1}
+  .kpi .label{color:var(--muted);font-size:13px;margin-top:2px}
+  .kpi .titik{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  /* Agen */
+  .agents{display:grid;grid-template-columns:1fr;gap:12px}
+  .agent{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--bg)}
+  .agent .atas{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .agent .nama{font-weight:700;font-size:16px}
+  .agent .meta{color:var(--muted);font-size:13px;margin-top:6px}
+  .agent .catatan{margin-top:8px;font-size:14px;background:var(--surface2);border-radius:10px;padding:8px 10px}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:600}
+  .badge .titik{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .b-ok{background:var(--ok-bg);color:var(--ok)} .b-warn{background:var(--warn-bg);color:var(--warn)}
+  .b-bad{background:var(--bad-bg);color:var(--bad)} .b-info{background:var(--info-bg);color:var(--info)}
+  .b-idle{background:var(--idle-bg);color:var(--idle)}
+  /* Filter + tugas */
+  .filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .filter button{border-radius:99px;padding:8px 16px}
+  .filter button.aktif{background:var(--accent);color:var(--accent-text);border-color:transparent;font-weight:600}
+  .proyek{margin-bottom:18px}.proyek:last-child{margin-bottom:0}
+  .proyek h3{font-size:15px;margin:0 0 8px}
+  .tugas{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:var(--bg)}
+  .tugas .judul-t{font-weight:600}
+  .tugas .meta{color:var(--muted);font-size:13px;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .label-contoh{background:var(--warn-bg);color:var(--warn);font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+  /* Pesan */
+  .pesan{border-bottom:1px solid var(--border);padding:12px 0}
+  .pesan:last-child{border-bottom:0;padding-bottom:0}
+  .pesan .atas{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pesan .dari{font-weight:700}
+  .pesan .waktu{color:var(--muted);font-size:12.5px}
+  .pesan .isi{margin-top:4px;white-space:pre-wrap;word-break:break-word}
+  .kosong{color:var(--muted);text-align:center;padding:20px 8px}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .toolbar .info{flex:1;color:var(--muted);font-size:13px;min-width:160px}
+  .spinner{width:34px;height:34px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;margin:28px auto;animation:putar .8s linear infinite}
+  @keyframes putar{to{transform:rotate(360deg)}}
+  [hidden]{display:none!important}
+  @media(min-width:640px){
+    .kpi-grid{grid-template-columns:repeat(4,1fr)}
+    .agents{grid-template-columns:repeat(2,1fr)}
+  }
+  /* Bottom navigation ala aplikasi Android */
+  .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);
+    border-top:1px solid var(--border);display:flex;justify-content:center;
+    padding-bottom:env(safe-area-inset-bottom)}
+  .bottom-nav .inner{display:flex;width:100%;max-width:640px}
+  .bottom-nav button{flex:1;min-height:64px;border:0;background:none;border-radius:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    color:var(--muted);font-size:12px;font-weight:500;position:relative;padding:8px 4px}
+  .bottom-nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bottom-nav button.aktif{color:var(--accent);font-weight:700}
+  .bottom-nav button.aktif::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:44px;height:3px;border-radius:0 0 4px 4px;background:var(--accent)}
+  .bottom-nav .lencana{position:absolute;top:6px;left:calc(50% + 4px);background:var(--warn);color:#fff;
+    font-size:11px;font-weight:700;min-width:19px;height:19px;border-radius:99px;
+    display:flex;align-items:center;justify-content:center;padding:0 5px}
+  .tab-panel{animation:masuk .22s ease}
+  @keyframes masuk{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
+<script>
+  // Tema: ikuti pilihan tersimpan, kalau belum ada ikuti pengaturan HP.
+  (function(){
+    var t = localStorage.getItem('hubTema');
+    if(!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 </head>
 <body>
-<header><h1>Hub Multi-Agen</h1><div class="sub">Papan kendali Sera &amp; agen produksi — Serayu Digital</div></header>
-<main>
-  <div class="card" id="login">
-    <h2>Masuk</h2>
-    <p><small>Masukkan kata sandi dashboard pilihan Pak CEO.</small></p>
-    <input id="token" type="password" placeholder="Kata sandi" autocomplete="off">
-    <button onclick="masuk()">Masuk</button>
-    <p id="err"></p>
+<header>
+  <div class="judul">
+    <h1>Hub Multi-Agen</h1>
+    <div class="sub">Papan kendali Sera &amp; agen produksi</div>
   </div>
+  <button class="ikon" id="btnTema" onclick="gantiTema()" aria-label="Ganti tema terang/gelap">Tema</button>
+  <button class="ikon" id="btnKeluar" onclick="keluar()" hidden>Keluar</button>
+</header>
+<main>
+  <!-- Layar masuk / pasang kata sandi -->
+  <section class="card login-wrap" id="login">
+    <h2 id="loginJudul">Selamat datang, Pak CEO</h2>
+    <p id="loginSub">Masukkan kata sandi dashboard untuk melihat status agen dan antrean tugas.</p>
+    <form id="formLogin">
+      <label for="token" id="labelSandi">Kata sandi</label>
+      <input id="token" type="password" placeholder="Kata sandi dashboard" autocomplete="current-password">
+      <p class="err" id="err" role="alert"></p>
+      <button class="utama" type="submit" id="btnMasuk">Masuk</button>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
   <div id="isi" hidden>
-    <div class="card"><h2>Status Agen</h2><div class="row" id="agents"></div></div>
-    <div class="card"><h2>Antrean Tugas per Proyek</h2><div id="tasks"></div></div>
-    <div class="card"><h2>Pesan Terakhir</h2><ul id="messages"></ul></div>
-    <p><small id="waktu"></small> <button onclick="muat()">Muat ulang</button></p>
+    <div class="toolbar">
+      <div class="info" id="infoUpdate">Memuat data…</div>
+      <button onclick="muat(true)">Muat ulang</button>
+    </div>
+    <div id="loading"><div class="spinner" aria-label="Memuat"></div></div>
+    <div id="konten" hidden>
+      <div class="tab-panel" id="tab-beranda">
+        <div class="kpi-grid" id="kpi"></div>
+        <section class="card"><h2>Status Agen</h2><div class="agents" id="agents"></div></section>
+      </div>
+      <div class="tab-panel" id="tab-tugas" hidden>
+      <section class="card">
+        <h2>Antrean Tugas</h2>
+        <div class="filter" id="filter">
+          <button data-f="semua" class="aktif" onclick="setFilter('semua')">Semua</button>
+          <button data-f="berjalan" onclick="setFilter('berjalan')">Berjalan</button>
+          <button data-f="menunggu" onclick="setFilter('menunggu')">Menunggu</button>
+          <button data-f="selesai" onclick="setFilter('selesai')">Selesai</button>
+        </div>
+        <div id="tasks"></div>
+      </section>
+      </div>
+      <div class="tab-panel" id="tab-pesan" hidden>
+        <section class="card"><h2>Pesan Terakhir</h2><div id="messages"></div></section>
+      </div>
+    </div>
+    <p class="err" id="errDash" role="alert"></p>
   </div>
 </main>
+
+<nav class="bottom-nav" id="bottomNav" hidden aria-label="Navigasi utama">
+  <div class="inner">
+    <button data-tab="beranda" class="aktif" onclick="pindahTab('beranda')" aria-label="Beranda">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+      <span>Beranda</span>
+    </button>
+    <button data-tab="tugas" onclick="pindahTab('tugas')" aria-label="Tugas">
+      <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+      <span>Tugas</span><span class="lencana" id="lencanaTugas" hidden></span>
+    </button>
+    <button data-tab="pesan" onclick="pindahTab('pesan')" aria-label="Pesan">
+      <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>
+      <span>Pesan</span>
+    </button>
+  </div>
+</nav>
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function masuk(){
-  sessionStorage.setItem('hubToken', document.getElementById('token').value.trim());
-  await muat();
+
+const STATUS_AGEN = {
+  idle:['Siaga','b-info'], working:['Sedang bekerja','b-ok'], partial:['Sebagian','b-warn'],
+  blocked:['Terhambat','b-bad'], limit:['Limit habis','b-warn'], offline:['Offline','b-idle']
+};
+const STATUS_TUGAS = {
+  todo:['Menunggu','b-warn'], claimed:['Diklaim','b-info'], working:['Dikerjakan','b-ok'],
+  partial:['Sebagian','b-warn'], done:['Selesai','b-ok'], blocked:['Terhambat','b-bad']
+};
+const PERAN = { sera:'Koordinator cron', production:'Agen produksi', ceo:'Pak CEO' };
+const KATEGORI = { production:'Produksi', cron:'Cron', report:'Laporan', other:'Lainnya' };
+const JENIS_PESAN = { report:['Laporan','b-info'], command:['Perintah','b-warn'], question:['Pertanyaan','b-idle'] };
+
+let dataTerakhir = null;
+let filterAktif = 'semua';
+let timerRefresh = null;
+const setupCode = new URLSearchParams(location.search).get('setup');
+
+function waktuRelatif(iso){
+  if(!iso) return 'belum pernah terlihat';
+  const t = new Date(iso).getTime();
+  if(isNaN(t)) return esc(iso);
+  const d = Math.max(0, Math.floor((Date.now() - t) / 1000));
+  if(d < 45) return 'baru saja';
+  if(d < 3600) return Math.floor(d/60) + ' menit lalu';
+  if(d < 86400) return Math.floor(d/3600) + ' jam lalu';
+  if(d < 86400*30) return Math.floor(d/86400) + ' hari lalu';
+  return new Date(iso).toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
 }
-async function muat(){
+function badge(peta, kunci){
+  const [label, kelas] = peta[kunci] || [kunci, 'b-idle'];
+  return `<span class="badge ${kelas}"><span class="titik"></span>${esc(label)}</span>`;
+}
+function namaAgen(id){
+  const a = (dataTerakhir?.agents || []).find(x => x.id === id);
+  return a ? a.name : id;
+}
+
+function pindahTab(tab){
+  ['beranda','tugas','pesan'].forEach(t => {
+    document.getElementById('tab-' + t).hidden = t !== tab;
+  });
+  document.querySelectorAll('#bottomNav button').forEach(b =>
+    b.classList.toggle('aktif', b.dataset.tab === tab));
+  window.scrollTo({top:0});
+}
+function gantiTema(){
+  const baru = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = baru;
+  localStorage.setItem('hubTema', baru);
+}
+function tampilError(el, pesan){
+  el.textContent = pesan || '';
+  el.classList.toggle('tampil', !!pesan);
+}
+
+async function masuk(ev){
+  ev.preventDefault();
+  const sandi = document.getElementById('token').value.trim();
+  const err = document.getElementById('err');
+  if(!sandi){ tampilError(err, 'Kata sandinya belum diisi, Pak CEO.'); return; }
+  const btn = document.getElementById('btnMasuk');
+  btn.disabled = true;
+  try{
+    if(setupCode){
+      if(sandi.length < 8){ tampilError(err, 'Kata sandi minimal 8 karakter ya, Pak CEO.'); return; }
+      const r = await fetch('/api/admin/set-password', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({code: setupCode, password: sandi})
+      });
+      const d = await r.json().catch(() => ({}));
+      if(!r.ok){ tampilError(err, d.error || 'Gagal memasang kata sandi. Link setup mungkin sudah kedaluwarsa — minta link baru ke Sera.'); return; }
+      history.replaceState(null, '', location.pathname);
+    }
+    sessionStorage.setItem('hubToken', sandi);
+    tampilError(err, '');
+    await muat(true);
+  }catch(e){
+    tampilError(err, 'Tidak bisa terhubung ke server. Cek koneksi internet Pak CEO, lalu coba lagi.');
+  }finally{ btn.disabled = false; }
+}
+
+async function muat(manual){
   const token = sessionStorage.getItem('hubToken') || '';
-  const r = await fetch('/api/dashboard', {headers:{Authorization:'Bearer '+token}});
-  const d = await r.json().catch(()=>({}));
-  if(!r.ok){ document.getElementById('err').textContent = d.error || 'Kata sandi salah.'; return; }
+  if(!token) return;
+  const errDash = document.getElementById('errDash');
+  try{
+    const r = await fetch('/api/dashboard', {headers:{Authorization:'Bearer ' + token}});
+    const d = await r.json().catch(() => ({}));
+    if(r.status === 401){
+      sessionStorage.removeItem('hubToken');
+      berhentiRefresh();
+      document.getElementById('isi').hidden = true;
+      document.getElementById('btnKeluar').hidden = true;
+      document.getElementById('bottomNav').hidden = true;
+      document.getElementById('login').hidden = false;
+      tampilError(document.getElementById('err'), 'Kata sandinya tidak cocok, Pak CEO. Coba periksa lagi ya.');
+      return;
+    }
+    if(!r.ok) throw new Error(d.error || ('Server menjawab ' + r.status));
+    dataTerakhir = d;
+    document.getElementById('login').hidden = true;
+    document.getElementById('isi').hidden = false;
+    document.getElementById('btnKeluar').hidden = false;
+    document.getElementById('bottomNav').hidden = false;
+    document.getElementById('loading').hidden = true;
+    document.getElementById('konten').hidden = false;
+    tampilError(errDash, '');
+    render(d);
+    document.getElementById('infoUpdate').textContent =
+      'Terakhir diperbarui ' + new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit', second:'2-digit'}) +
+      ' WIB · otomatis tiap 30 detik';
+    mulaiRefresh();
+  }catch(e){
+    document.getElementById('loading').hidden = true;
+    if(dataTerakhir){
+      tampilError(errDash, 'Koneksi ke server terputus. Menampilkan data terakhir yang berhasil dimuat.');
+    }else if(sessionStorage.getItem('hubToken')){
+      document.getElementById('login').hidden = true;
+      document.getElementById('isi').hidden = false;
+      document.getElementById('btnKeluar').hidden = false;
+    document.getElementById('bottomNav').hidden = false;
+      tampilError(errDash, 'Server hub tidak terjangkau. Cek koneksi internet, lalu tekan Muat ulang.');
+    }
+  }
+}
+
+function render(d){
+  const tugas = d.tasks || [];
+  const berjalan = tugas.filter(t => ['claimed','working','partial'].includes(t.status)).length;
+  const menunggu = tugas.filter(t => t.status === 'todo').length;
+  const selesai = tugas.filter(t => t.status === 'done').length;
+  const agenAktif = (d.agents || []).filter(a => ['working','partial','idle'].includes(a.status)).length;
+  document.getElementById('kpi').innerHTML = [
+    [agenAktif, 'Agen aktif', 'var(--info)'],
+    [berjalan, 'Tugas berjalan', 'var(--ok)'],
+    [menunggu, 'Tugas menunggu', 'var(--warn)'],
+    [selesai, 'Tugas selesai', 'var(--idle)']
+  ].map(([n, label, warna]) =>
+    `<div class="kpi"><div class="angka">${n}</div><div class="label"><span class="titik" style="background:${warna}"></span>${label}</div></div>`
+  ).join('');
+
+  const lencana = document.getElementById('lencanaTugas');
+  lencana.hidden = menunggu === 0;
+  lencana.textContent = menunggu;
+  document.getElementById('agents').innerHTML = (d.agents || []).length
+    ? d.agents.map(a => `
+      <div class="agent">
+        <div class="atas"><span class="nama">${esc(a.name)}</span>${badge(STATUS_AGEN, a.status)}</div>
+        <div class="meta">${esc(PERAN[a.role] || a.role)} · terakhir terlihat ${waktuRelatif(a.lastSeen)}</div>
+        ${a.note ? `<div class="catatan">${esc(a.note)}</div>` : ''}
+      </div>`).join('')
+    : '<div class="kosong">Belum ada agen terdaftar.</div>';
+
+  renderTugas();
+  document.getElementById('messages').innerHTML = (d.messages || []).length
+    ? d.messages.map(m => `
+      <div class="pesan">
+        <div class="atas"><span class="dari">${esc(namaAgen(m.fromId))}</span>${badge(JENIS_PESAN, m.kind)}
+        <span class="waktu">${waktuRelatif(m.createdAt)}</span></div>
+        <div class="isi">${esc(m.body)}</div>
+      </div>`).join('')
+    : '<div class="kosong">Belum ada pesan dari agen.</div>';
+}
+
+function cocokFilter(t){
+  if(filterAktif === 'semua') return true;
+  if(filterAktif === 'berjalan') return ['claimed','working','partial','blocked'].includes(t.status);
+  if(filterAktif === 'menunggu') return t.status === 'todo';
+  if(filterAktif === 'selesai') return t.status === 'done';
+  return true;
+}
+function setFilter(f){
+  filterAktif = f;
+  document.querySelectorAll('#filter button').forEach(b => b.classList.toggle('aktif', b.dataset.f === f));
+  renderTugas();
+}
+function renderTugas(){
+  if(!dataTerakhir) return;
+  const d = dataTerakhir;
+  const perProyek = (d.projects || []).map(p => {
+    const ts = (d.tasks || []).filter(t => t.projectId === p.id && cocokFilter(t));
+    if(!ts.length) return '';
+    return `<div class="proyek"><h3>${esc(p.name)}</h3>` + ts.map(t => {
+      const contoh = /^\[CONTOH\]/i.test(t.title || '');
+      const judul = contoh ? String(t.title).replace(/^\[CONTOH\]\s*/i, '') : t.title;
+      return `<div class="tugas">
+        <div class="judul-t">${esc(judul)} ${contoh ? '<span class="label-contoh">Contoh</span>' : ''}</div>
+        <div class="meta">${badge(STATUS_TUGAS, t.status)}
+          <span>${esc(KATEGORI[t.category] || t.category)}</span>
+          ${t.ownerId ? `<span>Dipegang ${esc(namaAgen(t.ownerId))}</span>` : ''}
+          ${t.slot ? `<span>Slot ${esc(t.slot)}</span>` : ''}
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  }).join('');
+  document.getElementById('tasks').innerHTML = perProyek ||
+    '<div class="kosong">Belum ada tugas di filter ini. Antrean bersih.</div>';
+}
+
+function mulaiRefresh(){
+  berhentiRefresh();
+  timerRefresh = setInterval(() => muat(false), 30000);
+}
+function berhentiRefresh(){
+  if(timerRefresh){ clearInterval(timerRefresh); timerRefresh = null; }
+}
+function keluar(){
+  sessionStorage.removeItem('hubToken');
+  berhentiRefresh();
+  dataTerakhir = null;
+  document.getElementById('isi').hidden = true;
+  document.getElementById('btnKeluar').hidden = true;
+      document.getElementById('bottomNav').hidden = true;
+  document.getElementById('login').hidden = false;
+  document.getElementById('token').value = '';
+  tampilError(document.getElementById('err'), '');
+}
+
+document.getElementById('formLogin').addEventListener('submit', masuk);
+if(setupCode){
+  document.getElementById('loginJudul').textContent = 'Buat kata sandi dashboard';
+  document.getElementById('loginSub').textContent = 'Pak CEO sedang memasang kata sandi baru. Pilih yang mudah diingat, minimal 8 karakter.';
+  document.getElementById('labelSandi').textContent = 'Kata sandi baru';
+  document.getElementById('btnMasuk').textContent = 'Pasang kata sandi & masuk';
+  document.getElementById('token').autocomplete = 'new-password';
+}else if(sessionStorage.getItem('hubToken')){
   document.getElementById('login').hidden = true;
   document.getElementById('isi').hidden = false;
-  document.getElementById('agents').innerHTML = d.agents.map(a =>
-    `<div class="agent"><b>${esc(a.name)}</b> <span class="badge ${esc(a.status)}">${esc(a.status)}</span><br>
-     <small>peran: ${esc(a.role)}<br>terakhir terlihat: ${esc(a.lastSeen || 'belum pernah')}<br>${esc(a.note || '')}</small></div>`).join('');
-  document.getElementById('tasks').innerHTML = d.projects.map(p => {
-    const ts = d.tasks.filter(t => t.projectId === p.id);
-    return `<h3>${esc(p.name)}</h3><ul>` + (ts.length ? ts.map(t =>
-      `<li><span class="${esc(t.status)}">[${esc(t.status)}]</span> ${esc(t.title)}
-       <small>(${esc(t.category)}${t.ownerId ? ', pemilik: '+esc(t.ownerId) : ''}${t.slot ? ', slot: '+esc(t.slot) : ''})</small></li>`).join('')
-      : '<li><small>Belum ada tugas.</small></li>') + '</ul>';
-  }).join('');
-  document.getElementById('messages').innerHTML = d.messages.map(m =>
-    `<li><b>${esc(m.fromId)}</b> <small>(${esc(m.kind)}, ${esc(m.createdAt)})</small><br>${esc(m.body)}</li>`).join('') || '<li><small>Belum ada pesan.</small></li>';
-  document.getElementById('waktu').textContent = 'Waktu server: ' + d.serverTime;
+  document.getElementById('btnKeluar').hidden = false;
+    document.getElementById('bottomNav').hidden = false;
+  muat(true);
 }
-async function pasangSandi(code){
-  const pw = prompt('Buat kata sandi dashboard (minimal 8 karakter):');
-  if(!pw) return;
-  const r = await fetch('/api/admin/set-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,password:pw})});
-  const d = await r.json().catch(()=>({}));
-  if(!r.ok){ document.getElementById('err').textContent = d.error || 'Gagal memasang kata sandi.'; return; }
-  sessionStorage.setItem('hubToken', pw);
-  history.replaceState(null,'',location.pathname);
-  await muat();
-}
-const setupCode = new URLSearchParams(location.search).get('setup');
-if(setupCode) pasangSandi(setupCode);
-else if(sessionStorage.getItem('hubToken')) muat();
 </script>
+
 </body>
 </html>
