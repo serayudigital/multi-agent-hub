@@ -13,11 +13,11 @@
     --idle:#475569; --idle-bg:#e2e8f0; --shadow:0 1px 3px rgba(23,32,58,.08);
   }
   [data-theme="dark"]{
-    --bg:#0e1526; --surface:#16203a; --surface2:#1c2a4a; --border:#2a3a5f;
-    --text:#eef2fb; --muted:#a7b4cf; --accent:#3b82f6; --accent-text:#ffffff;
-    --ok:#4ade80; --ok-bg:#14532d; --warn:#fbbf24; --warn-bg:#713f12;
-    --bad:#f87171; --bad-bg:#7f1d1d; --info:#93c5fd; --info-bg:#1e3a8a;
-    --idle:#cbd5e1; --idle-bg:#334155; --shadow:none;
+    --bg:#121212; --surface:#1c1c1e; --surface2:#26262a; --border:#333338;
+    --text:#f2f2f2; --muted:#a8a8b0; --accent:#e8e8e8; --accent-text:#121212;
+    --ok:#4ade80; --ok-bg:#1a2e1f; --warn:#fbbf24; --warn-bg:#2e2612;
+    --bad:#f87171; --bad-bg:#2e1a1a; --info:#93c5fd; --info-bg:#1c2733;
+    --idle:#c9c9cf; --idle-bg:#2c2c30; --shadow:none;
   }
   *{box-sizing:border-box}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:var(--bg);color:var(--text);line-height:1.5}
@@ -110,7 +110,7 @@
   // Tema: ikuti pilihan tersimpan, kalau belum ada ikuti pengaturan HP.
   (function(){
     var t = localStorage.getItem('hubTema');
-    if(!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    if(!t) t = 'dark';
     document.documentElement.dataset.theme = t;
   })();
 </script>
