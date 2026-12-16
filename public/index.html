@@ -163,6 +163,19 @@
       </section>
       </div>
       <div class="tab-panel" id="tab-pesan" hidden>
+        <section class="card">
+          <h2>Kirim Perintah</h2>
+          <label for="tujuanPerintah" style="display:block;margin-bottom:6px;color:var(--muted);font-size:14px">Untuk</label>
+          <select id="tujuanPerintah" style="font:inherit;width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);margin-bottom:10px">
+            <option value="sera">Sera</option>
+            <option value="agen-1">AGEN-1</option>
+            <option value="agen-2">AGEN-2</option>
+            <option value="">Semua agen</option>
+          </select>
+          <textarea id="isiPerintah" rows="3" placeholder="Contoh: Cek status agen produksi terakhir, laporkan progresnya." style="font:inherit;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);resize:vertical"></textarea>
+          <button class="utama" id="btnPerintah" onclick="kirimPerintah()" style="margin-top:10px">Kirim perintah</button>
+          <p id="statusPerintah" style="color:var(--muted);font-size:14px;margin:8px 0 0"></p>
+        </section>
         <section class="card"><h2>Pesan Terakhir</h2><div id="messages"></div></section>
       </div>
     </div>
@@ -353,6 +366,23 @@ function render(d){
     : '<div class="kosong"><b>Belum ada pesan</b>Laporan dan pertanyaan agen akan muncul di sini.</div>';
 }
 
+async function kirimPerintah(){
+  const isi = document.getElementById('isiPerintah').value.trim();
+  const status = document.getElementById('statusPerintah');
+  if(!isi){ status.textContent = 'Tulis perintahnya dulu, Pak CEO.'; return; }
+  const btn = document.getElementById('btnPerintah');
+  btn.disabled = true; status.textContent = 'Mengirim...';
+  try{
+    const r = await fetch('/api/messages', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+(sessionStorage.getItem('hubToken')||'')},
+      body: JSON.stringify({kind:'command', toId: document.getElementById('tujuanPerintah').value || null, body: isi})});
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error || 'Gagal mengirim perintah.');
+    document.getElementById('isiPerintah').value = '';
+    status.textContent = 'Perintah terkirim. Agen membacanya saat sesi berikutnya berjalan.';
+    await muat();
+  }catch(e){ status.textContent = e.message || 'Gagal mengirim perintah.'; }
+  btn.disabled = false;
+}
 function cocokFilter(t){
   if(filterAktif === 'semua') return true;
   if(filterAktif === 'berjalan') return ['claimed','working','partial','blocked'].includes(t.status);
