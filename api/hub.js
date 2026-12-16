@@ -143,10 +143,10 @@ export default async function handler(req, res) {
       if (req.method === 'POST' && path === '/admin/cleanup-examples') {
         if (me.id !== 'admin') throw fail(403, 'Hanya admin awal yang bisa membersihkan data contoh.');
         const before = state.tasks.length;
-        state.tasks = state.tasks.filter((t) => !String(t.title || '').startsWith('[CONTOH]'));
+        state.tasks = state.tasks.filter((t) => !/^\[(CONTOH|UJI)\]/.test(String(t.title || '')));
         const removedTasks = before - state.tasks.length;
         const beforeMsg = state.messages.length;
-        state.messages = state.messages.filter((m) => !String(m.body || '').startsWith('[CONTOH]'));
+        state.messages = state.messages.filter((m) => !/^\[(CONTOH|UJI)\]/.test(String(m.body || '')) && !String(m.body || '').startsWith('Hub multi-agen aktif.'));
         logEvent(state, 'admin', null, 'admin.cleanup-examples', { removedTasks });
         return { value: { ok: true, removedTasks, removedMessages: beforeMsg - state.messages.length } };
       }
