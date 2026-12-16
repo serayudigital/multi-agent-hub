@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub Multi-Agen — Serayu Digital</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#0f1115;color:#e8eaed}
+  header{padding:16px 20px;background:#171a21;border-bottom:1px solid #2a2f3a}
+  h1{font-size:20px;margin:0} .sub{color:#9aa3b2;font-size:13px;margin-top:4px}
+  main{padding:16px 20px;max-width:1100px;margin:auto}
+  .card{background:#171a21;border:1px solid #2a2f3a;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  h2{font-size:15px;margin:0 0 10px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .agent{border:1px solid #2a2f3a;border-radius:10px;padding:10px 12px;min-width:180px}
+  .badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#2a2f3a}
+  .working{background:#14532d}.partial,.blocked,.limit{background:#713f12}.idle{background:#1e3a5f}.offline{background:#3f3f46}
+  .done{color:#4ade80}.todo{color:#facc15}.claimed{color:#60a5fa}
+  li{margin:6px 0} small{color:#9aa3b2}
+  input,button{font-size:15px;padding:10px;border-radius:8px;border:1px solid #2a2f3a}
+  input{background:#0f1115;color:#e8eaed;width:min(420px,80%)}
+  button{background:#2563eb;color:#fff;border:0;cursor:pointer}
+  #err{color:#f87171}
+</style>
+</head>
+<body>
+<header><h1>Hub Multi-Agen</h1><div class="sub">Papan kendali Sera &amp; agen produksi — Serayu Digital</div></header>
+<main>
+  <div class="card" id="login">
+    <h2>Masuk</h2>
+    <p><small>Masukkan token admin dashboard (tersimpan di file lokal Sera, tidak ditampilkan di chat).</small></p>
+    <input id="token" type="password" placeholder="Token admin" autocomplete="off">
+    <button onclick="masuk()">Masuk</button>
+    <p id="err"></p>
+  </div>
+  <div id="isi" hidden>
+    <div class="card"><h2>Status Agen</h2><div class="row" id="agents"></div></div>
+    <div class="card"><h2>Antrean Tugas per Proyek</h2><div id="tasks"></div></div>
+    <div class="card"><h2>Pesan Terakhir</h2><ul id="messages"></ul></div>
+    <p><small id="waktu"></small> <button onclick="muat()">Muat ulang</button></p>
+  </div>
+</main>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function masuk(){
+  sessionStorage.setItem('hubToken', document.getElementById('token').value.trim());
+  await muat();
+}
+async function muat(){
+  const token = sessionStorage.getItem('hubToken') || '';
+  const r = await fetch('/api/dashboard', {headers:{Authorization:'Bearer '+token}});
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok){ document.getElementById('err').textContent = d.error || 'Token salah.'; return; }
+  document.getElementById('login').hidden = true;
+  document.getElementById('isi').hidden = false;
+  document.getElementById('agents').innerHTML = d.agents.map(a =>
+    `<div class="agent"><b>${esc(a.name)}</b> <span class="badge ${esc(a.status)}">${esc(a.status)}</span><br>
+     <small>peran: ${esc(a.role)}<br>terakhir terlihat: ${esc(a.lastSeen || 'belum pernah')}<br>${esc(a.note || '')}</small></div>`).join('');
+  document.getElementById('tasks').innerHTML = d.projects.map(p => {
+    const ts = d.tasks.filter(t => t.projectId === p.id);
+    return `<h3>${esc(p.name)}</h3><ul>` + (ts.length ? ts.map(t =>
+      `<li><span class="${esc(t.status)}">[${esc(t.status)}]</span> ${esc(t.title)}
+       <small>(${esc(t.category)}${t.ownerId ? ', pemilik: '+esc(t.ownerId) : ''}${t.slot ? ', slot: '+esc(t.slot) : ''})</small></li>`).join('')
+      : '<li><small>Belum ada tugas.</small></li>') + '</ul>';
+  }).join('');
+  document.getElementById('messages').innerHTML = d.messages.map(m =>
+    `<li><b>${esc(m.fromId)}</b> <small>(${esc(m.kind)}, ${esc(m.createdAt)})</small><br>${esc(m.body)}</li>`).join('') || '<li><small>Belum ada pesan.</small></li>';
+  document.getElementById('waktu').textContent = 'Waktu server: ' + d.serverTime;
+}
+if(sessionStorage.getItem('hubToken')) muat();
+</script>
+</body>
+</html>

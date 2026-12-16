@@ -1,0 +1,1 @@
+{"dependencies":{"@vercel/blob":"^2.0.0"},"description":"Hub koordinasi multi-agen Muse (Sera + agen produksi) di Vercel","engines":{"node":">=20"},"name":"multi-agent-hub","private":true,"type":"module","version":"0.1.0"}
