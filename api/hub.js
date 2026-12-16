@@ -140,6 +140,17 @@ export default async function handler(req, res) {
       }
       const myRecord = state.agents.find((a) => a.id === me.id);
 
+      if (req.method === 'POST' && path === '/admin/cleanup-examples') {
+        if (me.id !== 'admin') throw fail(403, 'Hanya admin awal yang bisa membersihkan data contoh.');
+        const before = state.tasks.length;
+        state.tasks = state.tasks.filter((t) => !String(t.title || '').startsWith('[CONTOH]'));
+        const removedTasks = before - state.tasks.length;
+        const beforeMsg = state.messages.length;
+        state.messages = state.messages.filter((m) => !String(m.body || '').startsWith('[CONTOH]'));
+        logEvent(state, 'admin', null, 'admin.cleanup-examples', { removedTasks });
+        return { value: { ok: true, removedTasks, removedMessages: beforeMsg - state.messages.length } };
+      }
+
       if (req.method === 'POST' && path === '/agents/heartbeat') {
         if (!myRecord) throw fail(403, 'Admin tidak punya heartbeat agen.');
         const allowed = ['idle', 'working', 'partial', 'blocked', 'limit', 'offline'];
